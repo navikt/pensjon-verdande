@@ -492,6 +492,7 @@ export default function BatchOpprett_index({ loaderData }: Route.ComponentProps)
                       label: value,
                     }))}
                     size={'small'}
+                    readOnly={omregningsstrategi === 'UT_FREMSKRIVE_INNTEKT'}
                   />
                   <CheckboxGroup
                     legend={'Brevparametere'}
@@ -771,6 +772,7 @@ export default function BatchOpprett_index({ loaderData }: Route.ComponentProps)
       setKravArsak('OMREGNING')
       setOppgaveSett('DEFAULT')
       setBehandleApneKrav(true)
+      setBrevstrategi('AARLIG_OMREGNING_UT')
     }
   }
 }
