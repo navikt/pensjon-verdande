@@ -14,12 +14,12 @@ export function ReguleringsomregningOppsummering(props: ReguleringsomregningOpps
 
         <FormSummary.Answers>
           <FormSummary.Answer>
-            <FormSummary.Label>Omregningstidspunkt</FormSummary.Label>
+            <FormSummary.Label>Reguleringsdato</FormSummary.Label>
             <FormSummary.Value>{props.reguleringsdato && <>{props.reguleringsdato}</>}</FormSummary.Value>
           </FormSummary.Answer>
 
           <FormSummary.Answer>
-            <FormSummary.Label>Omregning</FormSummary.Label>
+            <FormSummary.Label>Reguleringsomregning</FormSummary.Label>
             <HGrid columns={3} gap="space-40">
               <FormSummary.Value>
                 <FormSummary.Answers>

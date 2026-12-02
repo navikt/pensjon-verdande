@@ -12,6 +12,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
 
   const behandlinger = await getBehandlinger(request, {
     behandlingType: 'ReguleringsomregningUttrekk',
+    status: searchParams.get('status'),
     ansvarligTeam: searchParams.get('ansvarligTeam'),
     page: page ? +page : 0,
     size: size ? +size : 5,
@@ -29,6 +30,7 @@ export default function BehandlingerStatus({ loaderData }: Route.ComponentProps)
 
   return (
     <BehandlingerTable
+      inkluderFortsett={false}
       visStatusSoek={true}
       visBehandlingTypeSoek={false}
       behandlingerResponse={behandlinger as BehandlingerPage}

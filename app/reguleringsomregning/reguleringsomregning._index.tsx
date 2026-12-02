@@ -18,7 +18,7 @@ import {
 import type React from 'react'
 import { useRef, useState } from 'react'
 import type { HTMLFormMethod } from 'react-router'
-import { Form, useFetcher, useNavigation, useSearchParams, useSubmit } from 'react-router'
+import { Form, useFetcher, useSearchParams, useSubmit } from 'react-router'
 import OmregningCheckbox from '~/components/omregning/OmregningCheckbox'
 import OmregningSelector from '~/components/omregning/OmregningSelector'
 import { ReguleringsomregningOppsummering } from '~/components/reguleringsomregning/ReguleringsomregningOppsummering'
@@ -48,7 +48,6 @@ export default function BatchOpprett_index({ loaderData }: Route.ComponentProps)
   const now = new Date()
   const [isClicked, setIsClicked] = useState(false)
   const ref = useRef<HTMLDialogElement>(null)
-  const navigation = useNavigation()
 
   const [reguleringsomregningstidspunkt, setReguleringsomregningstidspunkt] = useState('')
 
@@ -112,13 +111,6 @@ export default function BatchOpprett_index({ loaderData }: Route.ComponentProps)
     setSearchParams(searchParams)
   }
 
-  function oppdaterReguleringsomregningInput() {
-    fetcher.submit({
-      method: 'POST',
-      action: '/reguleringsomregningsaker',
-    })
-  }
-
   function sakerTilReguleringsomregningTabell() {
     if (reguleringsomregningsaker?.content) {
       return (
@@ -160,7 +152,7 @@ export default function BatchOpprett_index({ loaderData }: Route.ComponentProps)
 
   return (
     <div>
-      <h1>Omregn ytelser</h1>
+      <h1>Regulering via omregningsbehandling</h1>
       <Box>
         Behandling for Reguleringsomregning av ytelser.
         <br />
@@ -181,7 +173,7 @@ export default function BatchOpprett_index({ loaderData }: Route.ComponentProps)
                   <MonthPicker {...monthpickerProps}>
                     <MonthPicker.Input
                       {...inputProps}
-                      label="Omregningstidspunkt (virkFom)"
+                      label="Reguleringsdato"
                       error={hasError && 'Du må velge måned'}
                     />
                   </MonthPicker>
@@ -274,16 +266,12 @@ export default function BatchOpprett_index({ loaderData }: Route.ComponentProps)
                 style={{ width: '30em' }}
               />
               <br />
-              <Button
-                variant="primary"
-                loading={navigation.state === 'submitting'}
-                onClick={oppdaterReguleringsomregningInput}
-              >
+              <Button variant="primary" loading={fetcher.state !== 'idle'}>
                 Legg til
               </Button>
             </fetcher.Form>
 
-            <h2>Saker til omregning</h2>
+            <h2>Saker til regulering</h2>
             {sakerTilReguleringsomregningTabell()}
           </div>
         </Tabs.Panel>
