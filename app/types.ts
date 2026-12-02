@@ -391,3 +391,29 @@ export type RelatertFamilieBehandling = {
   gruppeSekvens: number
   status: string
 }
+
+export type ReguleringsomregningRequest = {
+  reguleringsdato: string
+  prioritet: string
+  fullstendigUttrekk: boolean
+}
+
+export type ReguleringsomregningSakerPage = {
+  content: ReguleringsomregningInputSaker[] | null
+  pageable: {
+    pageNumber: number
+  }
+  last: boolean
+  totalPages: number
+  totalElements: number
+  size: number
+  number: 0
+  first: boolean
+  numberOfElements: number
+  empty: boolean
+}
+
+export type ReguleringsomregningInputSaker = {
+  sakId: string
+  sakType: string
+}
