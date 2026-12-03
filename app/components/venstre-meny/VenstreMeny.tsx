@@ -86,8 +86,8 @@ const omregningMeny = [
 ]
 
 const reguleringsomregningMeny = [
-  ['REGULERING_LES', '/reguleringsomregning/behandlinger', 'Behandlinger'],
-  ['REGULERING_LES', '/reguleringsomregning', 'Reguleringsomregning ytelser'],
+  ['REGULERINGSOMREGNING_LES', '/reguleringsomregning/behandlinger', 'Behandlinger'],
+  ['REGULERINGSOMREGNING_LES', '/reguleringsomregning', 'Reguler ytelser'],
 ]
 
 const behandlingerMeny = [
