@@ -28,7 +28,7 @@ jobs:
       - name: Fjern dev dependencies
         run: pnpm prune --prod
 
-      - uses: nais/docker-build-push@588f76a6f45aeb1e75d5e8417ec6ef6d79b2b39f
+      - uses: nais/docker-build-push@3e42fae6ac1ea2bd479af6e343f711cc0a47f6ef
         if: github.ref == 'refs/heads/main'
         id: docker-push
         with:
