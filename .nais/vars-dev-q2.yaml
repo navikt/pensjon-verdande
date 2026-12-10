@@ -18,7 +18,7 @@ pen:
   url: 'https://pensjon-pen-q2.dev-fss-pub.nais.io'
 
 psak:
-  sak_url_template: 'https://pensjon-penny-q2.{subdomain}.dev.nav.no/pensjonsoversikt?sakId={sakId}'
+  sak_url_template: 'https://pensjon-penny-q2.{subdomain}.dev.nav.no/sak/{sakId}'
 
 alde:
   link_enabled: true
