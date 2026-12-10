@@ -6,6 +6,8 @@ import {
   CheckboxGroup,
   FormSummary,
   HGrid,
+  HStack,
+  Link,
   Loader,
   Modal,
   MonthPicker,
@@ -18,13 +20,39 @@ import {
   VStack,
 } from '@navikt/ds-react'
 import type React from 'react'
-import { useRef, useState } from 'react'
-import type { HTMLFormMethod } from 'react-router'
-import { Form, useFetcher, useSearchParams, useSubmit } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Form, Link as ReactRouterLink, useFetcher, useSearchParams, useSubmit } from 'react-router'
+import { fmtDateTime, formatIsoDate } from '~/common/date'
+import { decodeBehandlingStatus } from '~/common/decode'
 import OmregningCheckbox from '~/components/omregning/OmregningCheckbox'
 import { apiGet } from '~/services/api.server'
 import type { ReguleringsomregningSakerPage } from '~/types'
 import type { Route } from './+types/reguleringsomregning._index'
+import type { action as opprettUttrekk } from './reguleringsomregning.uttrekk'
+
+type ReguleringsomregningStatus = {
+  behandlingId: number
+  opprettet: string
+  status: string
+}
+
+type ReguleringsomregningUttrekkStatus = ReguleringsomregningStatus & {
+  reguleringsdato: string
+}
+
+type ReguleringsomregningGrupperingStatus = ReguleringsomregningStatus & {
+  antallSaker: number
+  antallFamilier: number
+}
+
+type ReguleringsomregningUttrekkOgGrupperingStatus = {
+  uttrekk: ReguleringsomregningUttrekkStatus | null
+  gruppering: ReguleringsomregningGrupperingStatus | null
+}
+
+type ReguleringsomregningOrkestreringStatus = {
+  antallUbehandledeFamilier: number
+}
 
 export function meta(): Route.MetaDescriptors {
   return [{ title: 'Reguleringsomregning | Verdande' }]
@@ -35,18 +63,80 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
   const page = searchParams.get('page') ?? '0'
   const size = searchParams.get('size') ?? '10'
 
-  const reguleringsomregningSakerPage = await apiGet<ReguleringsomregningSakerPage>(
-    `/api/behandling/reguleringsomregning/input?page=${page}&size=${size}`,
-    request,
-  )
+  const [reguleringsomregningSakerPage, uttrekkOgGrupperingStatus, orkestreringStatus] = await Promise.all([
+    apiGet<ReguleringsomregningSakerPage>(
+      `/api/behandling/reguleringsomregning/input?page=${page}&size=${size}`,
+      request,
+    ),
+    apiGet<ReguleringsomregningUttrekkOgGrupperingStatus>(
+      '/api/behandling/reguleringsomregning/uttrekk/detaljer',
+      request,
+    ),
+    apiGet<ReguleringsomregningOrkestreringStatus>(
+      '/api/behandling/reguleringsomregning/orkestrering/detaljer',
+      request,
+    ),
+  ])
 
-  return { reguleringsomregningSakerPage }
+  return { reguleringsomregningSakerPage, uttrekkOgGrupperingStatus, orkestreringStatus }
+}
+
+function Statusfelt({ navn, children }: { navn: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <BodyShort as="dt">
+        <strong>{navn}</strong>
+      </BodyShort>
+      <BodyShort as="dd" style={{ marginInlineStart: 0 }}>
+        {children}
+      </BodyShort>
+    </div>
+  )
+}
+
+function Statusboks({
+  tittel,
+  detaljer,
+  tommelding,
+  children,
+}: {
+  tittel: string
+  detaljer: ReguleringsomregningStatus | null
+  tommelding: string
+  children?: React.ReactNode
+}) {
+  return (
+    <Box aria-live="polite" padding="space-12" borderRadius="8" borderWidth="1" borderColor="neutral-subtleA">
+      <h2>{tittel}</h2>
+      {detaljer ? (
+        <HStack as="dl" gap="space-24" wrap>
+          <Statusfelt navn="Opprettet">{fmtDateTime(detaljer.opprettet)}</Statusfelt>
+          <Statusfelt navn="Status">{decodeBehandlingStatus(detaljer.status)}</Statusfelt>
+          {children}
+          {typeof detaljer.behandlingId === 'number' && (
+            <Statusfelt navn="Behandling">
+              <Link as={ReactRouterLink} to={`/behandling/${detaljer.behandlingId}`}>
+                Gå til behandling
+              </Link>
+            </Statusfelt>
+          )}
+        </HStack>
+      ) : (
+        <BodyShort>{tommelding}</BodyShort>
+      )}
+    </Box>
+  )
 }
 
 export default function Reguleringsomregning({ loaderData }: Route.ComponentProps) {
-  const { reguleringsomregningSakerPage } = loaderData
+  const {
+    reguleringsomregningSakerPage,
+    uttrekkOgGrupperingStatus: { uttrekk, gruppering },
+    orkestreringStatus: { antallUbehandledeFamilier },
+  } = loaderData
   const now = new Date()
-  const [isUttrekkClicked, setIsUttrekkClicked] = useState(false)
+  const uttrekkFetcher = useFetcher<typeof opprettUttrekk>()
+  const oppretterUttrekk = uttrekkFetcher.state !== 'idle'
   const uttrekkRef = useRef<HTMLDialogElement>(null)
   const [isOrkestreringClicked, setIsOrkestreringClicked] = useState(false)
   const orkestreringRef = useRef<HTMLDialogElement>(null)
@@ -69,22 +159,21 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
   const sakerFetcher = useFetcher()
   const submit = useSubmit()
 
+  useEffect(() => {
+    if (!oppretterUttrekk && uttrekkFetcher.data === true) {
+      uttrekkRef.current?.close()
+    }
+  }, [oppretterUttrekk, uttrekkFetcher.data])
+
   const handleUttrekkSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (!kanStarteUttrekk || isUttrekkClicked) {
+    if (!kanStarteUttrekk || oppretterUttrekk) {
+      event.preventDefault()
       return
     }
     if (!uttrekkRef.current?.open) {
+      event.preventDefault()
       uttrekkRef.current?.showModal()
-      return
     }
-    const $form = event.currentTarget
-    const formData = new FormData($form)
-    submit(formData, {
-      method: ($form.getAttribute('method') as HTMLFormMethod) ?? $form.method,
-      action: $form.getAttribute('action') ?? $form.action,
-    })
-    setIsUttrekkClicked(true)
   }
 
   const handleOrkestreringSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
@@ -188,7 +277,7 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
 
         <Tabs.Panel value="Uttrekk">
           <br />
-          <Form id={'uttrekksskjema'} action="uttrekk" method="POST" onSubmit={handleUttrekkSubmit}>
+          <uttrekkFetcher.Form id="uttrekksskjema" action="uttrekk" method="post" onSubmit={handleUttrekkSubmit}>
             <VStack gap="space-24">
               <HGrid columns={3} gap="space-48">
                 <Box>
@@ -219,17 +308,35 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
                 </Box>
               </HGrid>
             </VStack>
-          </Form>
+          </uttrekkFetcher.Form>
 
           <Box>
             <br />
             <Button
               icon={<PlayIcon aria-hidden />}
               onClick={() => uttrekkRef.current?.showModal()}
-              disabled={!kanStarteUttrekk}
+              disabled={!kanStarteUttrekk || oppretterUttrekk}
             >
-              Start uttrekk
+              Start nytt uttrekk
             </Button>
+
+            <VStack gap="space-16" marginBlock="space-16">
+              <Statusboks tittel="Siste uttrekk" detaljer={uttrekk} tommelding="Ingen uttrekk er opprettet ennå.">
+                {uttrekk && <Statusfelt navn="Reguleringsdato">{formatIsoDate(uttrekk.reguleringsdato)}</Statusfelt>}
+              </Statusboks>
+              <Statusboks
+                tittel="Siste gruppering"
+                detaljer={gruppering}
+                tommelding="Ingen gruppering er opprettet ennå."
+              >
+                {gruppering && (
+                  <>
+                    <Statusfelt navn="Antall saker">{gruppering.antallSaker.toLocaleString('nb-NO')}</Statusfelt>
+                    <Statusfelt navn="Antall familier">{gruppering.antallFamilier.toLocaleString('nb-NO')}</Statusfelt>
+                  </>
+                )}
+              </Statusboks>
+            </VStack>
 
             <Modal
               ref={uttrekkRef}
@@ -256,8 +363,8 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
                 Du kan ikke angre denne handlingen.
               </Modal.Body>
               <Modal.Footer>
-                <Button form={'uttrekksskjema'} type="submit" disabled={isUttrekkClicked}>
-                  Start uttrekk
+                <Button form="uttrekksskjema" type="submit" disabled={oppretterUttrekk}>
+                  {oppretterUttrekk ? 'Oppretter uttrekk …' : 'Start uttrekk'}
                 </Button>
                 <Button type="button" variant="secondary" onClick={() => uttrekkRef.current?.close()}>
                   Tilbake
@@ -293,6 +400,11 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
           <br />
           <Form id={'orkestreringsskjema'} action="orkestrering" method="POST" onSubmit={handleOrkestreringSubmit}>
             <VStack gap="space-24">
+              <HStack as="dl">
+                <Statusfelt navn="Antall ubehandlede familier">
+                  {antallUbehandledeFamilier.toLocaleString('nb-NO')}
+                </Statusfelt>
+              </HStack>
               <CheckboxGroup size={'medium'} legend={'Orkestreringsparametere'}>
                 <OmregningCheckbox name={'kjorOnline'} value={kjorOnline} onChange={setKjorOnline}>
                   Kjør online-kø mot oppdrag
