@@ -71,22 +71,29 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
 
   const handleUttrekkSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!kanStarteUttrekk) {
+    if (!kanStarteUttrekk || isUttrekkClicked) {
       return
-    } else {
-      const $form = event.currentTarget
-      const formData = new FormData($form)
-      submit(formData, {
-        method: ($form.getAttribute('method') as HTMLFormMethod) ?? $form.method,
-        action: $form.getAttribute('action') ?? $form.action,
-      })
-      setIsUttrekkClicked(true)
     }
+    if (!uttrekkRef.current?.open) {
+      uttrekkRef.current?.showModal()
+      return
+    }
+    const $form = event.currentTarget
+    const formData = new FormData($form)
+    submit(formData, {
+      method: ($form.getAttribute('method') as HTMLFormMethod) ?? $form.method,
+      action: $form.getAttribute('action') ?? $form.action,
+    })
+    setIsUttrekkClicked(true)
   }
 
   const handleOrkestreringSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!kanStarteOrkestrering || isOrkestreringClicked) {
+      return
+    }
+    if (!orkestreringRef.current?.open) {
+      orkestreringRef.current?.showModal()
       return
     }
     const $form = event.currentTarget
