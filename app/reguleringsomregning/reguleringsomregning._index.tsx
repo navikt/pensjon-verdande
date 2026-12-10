@@ -64,6 +64,17 @@ type ReguleringsomregningOrkestreringStatus = {
   orkestreringerMedDetaljer: ReguleringsomregningOrkestreringBehandlingDetalj[]
 }
 
+type ReguleringsomregningFamilieBehandlingDetalj = {
+  sakType: string
+  kontrollpunkt: string | null
+  status: string
+  antall: number
+}
+
+type ReguleringsomregningFamilieStatus = {
+  familieStatus: ReguleringsomregningFamilieBehandlingDetalj[]
+}
+
 export function meta(): Route.MetaDescriptors {
   return [{ title: 'Reguleringsomregning | Verdande' }]
 }
@@ -73,22 +84,24 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
   const page = searchParams.get('page') ?? '0'
   const size = searchParams.get('size') ?? '10'
 
-  const [reguleringsomregningSakerPage, uttrekkOgGrupperingStatus, orkestreringStatus] = await Promise.all([
-    apiGet<ReguleringsomregningSakerPage>(
-      `/api/behandling/reguleringsomregning/input?page=${page}&size=${size}`,
-      request,
-    ),
-    apiGet<ReguleringsomregningUttrekkOgGrupperingStatus>(
-      '/api/behandling/reguleringsomregning/uttrekk/detaljer',
-      request,
-    ),
-    apiGet<ReguleringsomregningOrkestreringStatus>(
-      '/api/behandling/reguleringsomregning/orkestrering/detaljer',
-      request,
-    ),
-  ])
+  const [reguleringsomregningSakerPage, uttrekkOgGrupperingStatus, orkestreringStatus, { familieStatus }] =
+    await Promise.all([
+      apiGet<ReguleringsomregningSakerPage>(
+        `/api/behandling/reguleringsomregning/input?page=${page}&size=${size}`,
+        request,
+      ),
+      apiGet<ReguleringsomregningUttrekkOgGrupperingStatus>(
+        '/api/behandling/reguleringsomregning/uttrekk/detaljer',
+        request,
+      ),
+      apiGet<ReguleringsomregningOrkestreringStatus>(
+        '/api/behandling/reguleringsomregning/orkestrering/detaljer',
+        request,
+      ),
+      apiGet<ReguleringsomregningFamilieStatus>('/api/behandling/reguleringsomregning/familie/detaljer', request),
+    ])
 
-  return { reguleringsomregningSakerPage, uttrekkOgGrupperingStatus, orkestreringStatus }
+  return { reguleringsomregningSakerPage, uttrekkOgGrupperingStatus, orkestreringStatus, familieStatus }
 }
 
 export function shouldRevalidate({
@@ -163,6 +176,7 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
     reguleringsomregningSakerPage,
     uttrekkOgGrupperingStatus: { uttrekk, gruppering },
     orkestreringStatus: { antallUbehandledeFamilier, orkestreringerMedDetaljer },
+    familieStatus,
   } = loaderData
   const now = new Date()
   const uttrekkFetcher = useFetcher<typeof opprettUttrekk>()
@@ -248,7 +262,7 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
 
   const [searchParams, setSearchParams] = useSearchParams()
   const fane = searchParams.get('fane')
-  const aktivFane = fane === 'saker' || fane === 'orkestrering' ? fane : 'uttrekk'
+  const aktivFane = fane === 'saker' || fane === 'orkestrering' || fane === 'oppsummering' ? fane : 'uttrekk'
   const reguleringsomregningsaker = reguleringsomregningSakerPage as ReguleringsomregningSakerPage
 
   const onFaneChange = (nyFane: string) => {
@@ -313,6 +327,7 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
           <Tabs.Tab value="uttrekk" label="Uttrekk" />
           <Tabs.Tab value="saker" label="Saker til Reguleringsomregning" />
           <Tabs.Tab value="orkestrering" label="Orkestrering" />
+          <Tabs.Tab value="oppsummering" label="Oppsummering" />
         </Tabs.List>
 
         <Tabs.Panel value="uttrekk">
@@ -544,6 +559,38 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
               </Modal.Footer>
             </Modal>
           </Box>
+        </Tabs.Panel>
+        <Tabs.Panel value="oppsummering">
+          <h2>Familiebehandlinger</h2>
+          {familieStatus.length === 0 ? (
+            <BodyShort>Ingen familiebehandlinger å vise.</BodyShort>
+          ) : (
+            <Table size="medium" zebraStripes>
+              <BodyShort as="caption" visuallyHidden>
+                Oppsummering av familiebehandlinger
+              </BodyShort>
+              <Table.Header>
+                <Table.Row>
+                  <Table.HeaderCell scope="col">Sakstype</Table.HeaderCell>
+                  <Table.HeaderCell scope="col">Kontrollpunkt</Table.HeaderCell>
+                  <Table.HeaderCell scope="col">Status</Table.HeaderCell>
+                  <Table.HeaderCell scope="col" align="right">
+                    Antall
+                  </Table.HeaderCell>
+                </Table.Row>
+              </Table.Header>
+              <Table.Body>
+                {familieStatus.map(({ sakType, kontrollpunkt, status, antall }) => (
+                  <Table.Row key={JSON.stringify([sakType, kontrollpunkt, status])}>
+                    <Table.DataCell>{sakType}</Table.DataCell>
+                    <Table.DataCell>{kontrollpunkt ?? '–'}</Table.DataCell>
+                    <Table.DataCell>{decodeBehandlingStatus(status)}</Table.DataCell>
+                    <Table.DataCell align="right">{antall.toLocaleString('nb-NO')}</Table.DataCell>
+                  </Table.Row>
+                ))}
+              </Table.Body>
+            </Table>
+          )}
         </Tabs.Panel>
       </Tabs>
     </div>
