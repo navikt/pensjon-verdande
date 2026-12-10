@@ -21,13 +21,15 @@ import {
 } from '@navikt/ds-react'
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { Form, Link as ReactRouterLink, useFetcher, useSearchParams, useSubmit } from 'react-router'
+import type { ShouldRevalidateFunctionArgs } from 'react-router'
+import { Link as ReactRouterLink, useFetcher, useSearchParams } from 'react-router'
 import { fmtDateTime, formatIsoDate } from '~/common/date'
 import { decodeBehandlingStatus } from '~/common/decode'
 import OmregningCheckbox from '~/components/omregning/OmregningCheckbox'
 import { apiGet } from '~/services/api.server'
 import type { ReguleringsomregningSakerPage } from '~/types'
 import type { Route } from './+types/reguleringsomregning._index'
+import type { action as opprettOrkestrering } from './reguleringsomregning.orkestrering'
 import type { action as opprettUttrekk } from './reguleringsomregning.uttrekk'
 
 type ReguleringsomregningStatus = {
@@ -50,8 +52,16 @@ type ReguleringsomregningUttrekkOgGrupperingStatus = {
   gruppering: ReguleringsomregningGrupperingStatus | null
 }
 
+type ReguleringsomregningOrkestreringBehandlingDetalj = {
+  behandlingId: number
+  status: string
+  kjoretidspunkt: string
+  antallFamilier: number
+}
+
 type ReguleringsomregningOrkestreringStatus = {
   antallUbehandledeFamilier: number
+  orkestreringerMedDetaljer: ReguleringsomregningOrkestreringBehandlingDetalj[]
 }
 
 export function meta(): Route.MetaDescriptors {
@@ -79,6 +89,26 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
   ])
 
   return { reguleringsomregningSakerPage, uttrekkOgGrupperingStatus, orkestreringStatus }
+}
+
+export function shouldRevalidate({
+  currentUrl,
+  nextUrl,
+  formMethod,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
+  if (!formMethod && currentUrl.pathname === nextUrl.pathname) {
+    const currentParams = new URLSearchParams(currentUrl.search)
+    const nextParams = new URLSearchParams(nextUrl.search)
+    if (currentParams.get('fane') !== nextParams.get('fane')) {
+      currentParams.delete('fane')
+      nextParams.delete('fane')
+      if (currentParams.toString() === nextParams.toString()) {
+        return false
+      }
+    }
+  }
+  return defaultShouldRevalidate
 }
 
 function Statusfelt({ navn, children }: { navn: string; children: React.ReactNode }) {
@@ -132,13 +162,14 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
   const {
     reguleringsomregningSakerPage,
     uttrekkOgGrupperingStatus: { uttrekk, gruppering },
-    orkestreringStatus: { antallUbehandledeFamilier },
+    orkestreringStatus: { antallUbehandledeFamilier, orkestreringerMedDetaljer },
   } = loaderData
   const now = new Date()
   const uttrekkFetcher = useFetcher<typeof opprettUttrekk>()
   const oppretterUttrekk = uttrekkFetcher.state !== 'idle'
   const uttrekkRef = useRef<HTMLDialogElement>(null)
-  const [isOrkestreringClicked, setIsOrkestreringClicked] = useState(false)
+  const orkestreringFetcher = useFetcher<typeof opprettOrkestrering>()
+  const oppretterOrkestrering = orkestreringFetcher.state !== 'idle'
   const orkestreringRef = useRef<HTMLDialogElement>(null)
 
   const [reguleringsdato, setReguleringsdato] = useState('')
@@ -157,13 +188,18 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
 
   const [uttrekksdatoError, setUttrekksdatoError] = useState(false)
   const sakerFetcher = useFetcher()
-  const submit = useSubmit()
 
   useEffect(() => {
     if (!oppretterUttrekk && uttrekkFetcher.data === true) {
       uttrekkRef.current?.close()
     }
   }, [oppretterUttrekk, uttrekkFetcher.data])
+
+  useEffect(() => {
+    if (!oppretterOrkestrering && orkestreringFetcher.data === true) {
+      orkestreringRef.current?.close()
+    }
+  }, [oppretterOrkestrering, orkestreringFetcher.data])
 
   const handleUttrekkSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
     if (!kanStarteUttrekk || oppretterUttrekk) {
@@ -177,20 +213,14 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
   }
 
   const handleOrkestreringSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (!kanStarteOrkestrering || isOrkestreringClicked) {
+    if (!kanStarteOrkestrering || oppretterOrkestrering) {
+      event.preventDefault()
       return
     }
     if (!orkestreringRef.current?.open) {
+      event.preventDefault()
       orkestreringRef.current?.showModal()
-      return
     }
-    const $form = event.currentTarget
-    submit(new FormData($form), {
-      method: 'post',
-      action: $form.getAttribute('action') ?? $form.action,
-    })
-    setIsOrkestreringClicked(true)
   }
 
   function setMonthSelected(date: Date | undefined): Date | undefined {
@@ -217,7 +247,17 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
   const kanStarteUttrekk = selectedMonth !== undefined && !uttrekksdatoError
 
   const [searchParams, setSearchParams] = useSearchParams()
+  const fane = searchParams.get('fane')
+  const aktivFane = fane === 'saker' || fane === 'orkestrering' ? fane : 'uttrekk'
   const reguleringsomregningsaker = reguleringsomregningSakerPage as ReguleringsomregningSakerPage
+
+  const onFaneChange = (nyFane: string) => {
+    if (nyFane === aktivFane) return
+
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.set('fane', nyFane)
+    setSearchParams(nextParams, { replace: true, preventScrollReset: true })
+  }
 
   const onPageChange = (page: number) => {
     searchParams.set('page', (page - 1).toString())
@@ -268,14 +308,14 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
     <div>
       <h1>Regulering via omregningsbehandling</h1>
       <Box>Behandling for Reguleringsomregning av ytelser.</Box>
-      <Tabs defaultValue="Uttrekk">
+      <Tabs value={aktivFane} onChange={onFaneChange}>
         <Tabs.List>
-          <Tabs.Tab value="Uttrekk" label="Uttrekk" />
-          <Tabs.Tab value="Saker til Reguleringsomregning" label="Saker til Reguleringsomregning" />
-          <Tabs.Tab value="Orkestrering" label="Orkestrering" />
+          <Tabs.Tab value="uttrekk" label="Uttrekk" />
+          <Tabs.Tab value="saker" label="Saker til Reguleringsomregning" />
+          <Tabs.Tab value="orkestrering" label="Orkestrering" />
         </Tabs.List>
 
-        <Tabs.Panel value="Uttrekk">
+        <Tabs.Panel value="uttrekk">
           <br />
           <uttrekkFetcher.Form id="uttrekksskjema" action="uttrekk" method="post" onSubmit={handleUttrekkSubmit}>
             <VStack gap="space-24">
@@ -374,7 +414,7 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
           </Box>
         </Tabs.Panel>
 
-        <Tabs.Panel value="Saker til Reguleringsomregning">
+        <Tabs.Panel value="saker">
           <div>
             <h2>Legg til saker</h2>
             <sakerFetcher.Form method="post" action="reguleringsomregningsaker">
@@ -396,9 +436,14 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
           </div>
         </Tabs.Panel>
 
-        <Tabs.Panel value="Orkestrering">
+        <Tabs.Panel value="orkestrering">
           <br />
-          <Form id={'orkestreringsskjema'} action="orkestrering" method="POST" onSubmit={handleOrkestreringSubmit}>
+          <orkestreringFetcher.Form
+            id="orkestreringsskjema"
+            action="orkestrering"
+            method="post"
+            onSubmit={handleOrkestreringSubmit}
+          >
             <VStack gap="space-24">
               <HStack as="dl">
                 <Statusfelt navn="Antall ubehandlede familier">
@@ -425,16 +470,45 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
                 style={{ width: '15em' }}
               />
             </VStack>
-          </Form>
+          </orkestreringFetcher.Form>
           <Box>
             <br />
             <Button
               icon={<PlayIcon aria-hidden />}
               onClick={() => orkestreringRef.current?.showModal()}
-              disabled={!kanStarteOrkestrering}
+              disabled={!kanStarteOrkestrering || oppretterOrkestrering}
             >
               Start orkestrering
             </Button>
+
+            <VStack gap="space-16" marginBlock="space-16">
+              <h2>Orkestreringer</h2>
+              {orkestreringerMedDetaljer.length === 0 ? (
+                <BodyShort>Ingen orkestreringer er opprettet ennå.</BodyShort>
+              ) : (
+                orkestreringerMedDetaljer.map(({ behandlingId, status, kjoretidspunkt, antallFamilier }) => (
+                  <Box
+                    key={behandlingId}
+                    padding="space-12"
+                    borderRadius="8"
+                    borderWidth="1"
+                    borderColor="neutral-subtleA"
+                  >
+                    <HStack as="dl" gap="space-24" wrap>
+                      <Statusfelt navn="Kjøretidspunkt">{fmtDateTime(kjoretidspunkt)}</Statusfelt>
+                      <Statusfelt navn="Status">{decodeBehandlingStatus(status)}</Statusfelt>
+                      <Statusfelt navn="Antall familier">{antallFamilier.toLocaleString('nb-NO')}</Statusfelt>
+                      <Statusfelt navn="Behandling">
+                        <Link as={ReactRouterLink} to={`/behandling/${behandlingId}`}>
+                          Gå til behandling
+                        </Link>
+                      </Statusfelt>
+                    </HStack>
+                  </Box>
+                ))
+              )}
+            </VStack>
+
             <Modal ref={orkestreringRef} header={{ heading: 'Start orkestrering' }} size={'medium'}>
               <Modal.Body>
                 <FormSummary>
@@ -461,8 +535,8 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
                 Du kan ikke angre denne handlingen.
               </Modal.Body>
               <Modal.Footer>
-                <Button form={'orkestreringsskjema'} type="submit" disabled={isOrkestreringClicked}>
-                  Start orkestrering
+                <Button form="orkestreringsskjema" type="submit" disabled={oppretterOrkestrering}>
+                  {oppretterOrkestrering ? 'Oppretter orkestrering …' : 'Start orkestrering'}
                 </Button>
                 <Button type="button" variant="secondary" onClick={() => orkestreringRef.current?.close()}>
                   Tilbake

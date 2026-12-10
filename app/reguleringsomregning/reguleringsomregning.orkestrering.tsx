@@ -1,4 +1,3 @@
-import { redirect } from 'react-router'
 import { apiPost } from '~/services/api.server'
 import type { ReguleringsomregningOrkestreringRequest } from '~/types'
 import type { Route } from './+types/reguleringsomregning.orkestrering'
@@ -34,5 +33,5 @@ export const action = async ({ request }: Route.ActionArgs) => {
     throw new Response('Opprettelse av orkestrering returnerte ikke en gyldig behandlingId', { status: 502 })
   }
 
-  return redirect(`/behandling/${response.behandlingId}`)
+  return true
 }
