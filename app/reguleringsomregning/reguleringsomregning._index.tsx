@@ -21,7 +21,6 @@ import {
 } from '@navikt/ds-react'
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
-import type { ShouldRevalidateFunctionArgs } from 'react-router'
 import { Link as ReactRouterLink, useFetcher, useSearchParams } from 'react-router'
 import { fmtDateTime, formatIsoDate } from '~/common/date'
 import { decodeBehandlingStatus } from '~/common/decode'
@@ -102,26 +101,6 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
     ])
 
   return { reguleringsomregningSakerPage, uttrekkOgGrupperingStatus, orkestreringStatus, familieStatus }
-}
-
-export function shouldRevalidate({
-  currentUrl,
-  nextUrl,
-  formMethod,
-  defaultShouldRevalidate,
-}: ShouldRevalidateFunctionArgs) {
-  if (!formMethod && currentUrl.pathname === nextUrl.pathname) {
-    const currentParams = new URLSearchParams(currentUrl.search)
-    const nextParams = new URLSearchParams(nextUrl.search)
-    if (currentParams.get('fane') !== nextParams.get('fane')) {
-      currentParams.delete('fane')
-      nextParams.delete('fane')
-      if (currentParams.toString() === nextParams.toString()) {
-        return false
-      }
-    }
-  }
-  return defaultShouldRevalidate
 }
 
 function Statusfelt({ navn, children }: { navn: string; children: React.ReactNode }) {
