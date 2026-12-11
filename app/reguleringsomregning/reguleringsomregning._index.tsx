@@ -23,6 +23,7 @@ import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import type { ShouldRevalidateFunctionArgs } from 'react-router'
 import { Link as ReactRouterLink, useFetcher, useSearchParams } from 'react-router'
+import { useSortableTable } from '~/analyse/utils/useSortableTable'
 import { fmtDateTime, formatIsoDate } from '~/common/date'
 import { decodeBehandlingStatus } from '~/common/decode'
 import OmregningCheckbox from '~/components/omregning/OmregningCheckbox'
@@ -73,6 +74,21 @@ type ReguleringsomregningFamilieBehandlingDetalj = {
 
 type ReguleringsomregningFamilieStatus = {
   familieStatus: ReguleringsomregningFamilieBehandlingDetalj[]
+}
+
+function getFamilieSortValue(rad: ReguleringsomregningFamilieBehandlingDetalj, kolonne: string) {
+  switch (kolonne) {
+    case 'sakType':
+      return rad.sakType
+    case 'kontrollpunkt':
+      return rad.kontrollpunkt
+    case 'status':
+      return decodeBehandlingStatus(rad.status)
+    case 'antall':
+      return rad.antall
+    default:
+      return null
+  }
 }
 
 export function meta(): Route.MetaDescriptors {
@@ -178,6 +194,11 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
     orkestreringStatus: { antallUbehandledeFamilier, orkestreringerMedDetaljer },
     familieStatus,
   } = loaderData
+  const {
+    sort: familieSort,
+    handleSort: sorterFamilier,
+    sorted: sortertFamilieStatus,
+  } = useSortableTable(familieStatus, 'sakType', 'ascending', getFamilieSortValue)
   const now = new Date()
   const uttrekkFetcher = useFetcher<typeof opprettUttrekk>()
   const oppretterUttrekk = uttrekkFetcher.state !== 'idle'
@@ -560,27 +581,33 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
             </Modal>
           </Box>
         </Tabs.Panel>
-        <Tabs.Panel value="oppsummering">
+        <Tabs.Panel value="oppsummering" style={{ maxWidth: '48rem', overflowX: 'auto' }}>
           <h2>Familiebehandlinger</h2>
           {familieStatus.length === 0 ? (
             <BodyShort>Ingen familiebehandlinger å vise.</BodyShort>
           ) : (
-            <Table size="medium" zebraStripes>
+            <Table size="medium" zebraStripes sort={familieSort} onSortChange={sorterFamilier}>
               <BodyShort as="caption" visuallyHidden>
                 Oppsummering av familiebehandlinger
               </BodyShort>
               <Table.Header>
                 <Table.Row>
-                  <Table.HeaderCell scope="col">Sakstype</Table.HeaderCell>
-                  <Table.HeaderCell scope="col">Kontrollpunkt</Table.HeaderCell>
-                  <Table.HeaderCell scope="col">Status</Table.HeaderCell>
-                  <Table.HeaderCell scope="col" align="right">
+                  <Table.ColumnHeader sortable sortKey="sakType">
+                    Sakstype
+                  </Table.ColumnHeader>
+                  <Table.ColumnHeader sortable sortKey="kontrollpunkt">
+                    Kontrollpunkt
+                  </Table.ColumnHeader>
+                  <Table.ColumnHeader sortable sortKey="status">
+                    Status
+                  </Table.ColumnHeader>
+                  <Table.ColumnHeader sortable sortKey="antall" align="right">
                     Antall
-                  </Table.HeaderCell>
+                  </Table.ColumnHeader>
                 </Table.Row>
               </Table.Header>
               <Table.Body>
-                {familieStatus.map(({ sakType, kontrollpunkt, status, antall }) => (
+                {sortertFamilieStatus.map(({ sakType, kontrollpunkt, status, antall }) => (
                   <Table.Row key={JSON.stringify([sakType, kontrollpunkt, status])}>
                     <Table.DataCell>{sakType}</Table.DataCell>
                     <Table.DataCell>{kontrollpunkt ?? '–'}</Table.DataCell>
