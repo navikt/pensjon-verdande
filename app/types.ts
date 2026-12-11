@@ -392,10 +392,16 @@ export type RelatertFamilieBehandling = {
   status: string
 }
 
-export type ReguleringsomregningRequest = {
+export type ReguleringsomregningUttrekkRequest = {
   reguleringsdato: string
-  prioritet: string
   fullstendigUttrekk: boolean
+}
+
+export type ReguleringsomregningOrkestreringRequest = {
+  antallFamilier: number
+  kjorOnline: boolean
+  brukKjoreplan: boolean
+  skalSamordne: boolean
 }
 
 export type ReguleringsomregningSakerPage = {
