@@ -18,6 +18,7 @@ function splitOnCapitals(input: string): string {
 
 const oversettinger = [
   ['AfpPrivatBehandling', 'Privat AFP'],
+  ['AfpPrivatSoknadMigreringBatchBehandling', 'AFP privat søknadsmigrering'],
   ['AfpEtteroppgjorBehandling', 'AFP etteroppgjør'],
   ['AfpEtteroppgjorAndreAvvikBehandling', 'AFP etteroppgjør andre avvik'],
   ['AfpEtteroppgjorEtterbetalingBehandling', 'AFP etteroppgjør etterbetaling'],
