@@ -49,6 +49,7 @@ const batcherMeny = [
   ['BATCH_KJORINGER', '/batcher', 'Alle batchkjøringer'],
   ['ADHOC_BREVBESTILLING', `/adhocbrev`, 'Adhoc brevbestilling'],
   ['AFP_ETTEROPPGJOR', '/afp-etteroppgjor', 'AFP Etteroppgjør'],
+  ['AFP_PRIVAT_SOKNAD_MIGRERING', '/afp-privat-soknad-migrering', 'AFP privat søknadsmigrering'],
   ['ALDERSOVERGANG', '/aldersovergang', 'Aldersovergang'],
   ['AVSTEMMING_LES', '/avstemming', 'Avstemming'],
   ['AVSTEMMING_LES', '/konsistensavstemming', 'Konsistensavstemming'],

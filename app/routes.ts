@@ -16,6 +16,7 @@ export default [
   layout('layout.tsx', [
     route('adhocbrev', 'adhocbrev/adhoc-brev.tsx'),
     route('afp-etteroppgjor', 'afp-etteroppgjor/afp-etteroppgjor.tsx'),
+    route('afp-privat-soknad-migrering', 'afp-privat-soknad-migrering/afp-privat-soknad-migrering.tsx'),
 
     route('alde', 'alde-oppfolging/index.tsx'),
 
