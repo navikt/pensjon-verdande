@@ -4,6 +4,7 @@ import type { Route } from './+types/reguleringsomregning.orkestrering.feilmeldi
 type ReguleringsomregningFamilieBehandlingFeilmeldingDetalj = {
   feilmelding: string
   antall: number
+  eksempelBehandlingId: number
 }
 
 type ReguleringsomregningFamilieFeilmeldinger = {

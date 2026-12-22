@@ -586,9 +586,13 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
                     </Table.Row>
                   </Table.Header>
                   <Table.Body>
-                    {feilmeldinger.map(({ feilmelding, antall }) => (
+                    {feilmeldinger.map(({ feilmelding, antall, eksempelBehandlingId }) => (
                       <Table.Row key={feilmelding}>
-                        <Table.DataCell style={{ overflowWrap: 'anywhere' }}>{feilmelding}</Table.DataCell>
+                        <Table.DataCell style={{ overflowWrap: 'anywhere' }}>
+                          <Link as={ReactRouterLink} to={`/behandling/${eksempelBehandlingId}`} inlineText>
+                            {feilmelding}
+                          </Link>
+                        </Table.DataCell>
                         <Table.DataCell align="right">{antall.toLocaleString('nb-NO')}</Table.DataCell>
                       </Table.Row>
                     ))}
