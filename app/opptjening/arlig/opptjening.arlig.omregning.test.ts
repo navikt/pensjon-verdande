@@ -11,6 +11,7 @@ vi.mock('~/services/env.server', () => ({
 }))
 
 const { loader, action } = await import('./opptjening.arlig.omregning')
+const { loader: utplukketSakerLoader } = await import('./utplukketsaker')
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -58,7 +59,7 @@ describe('opptjening.arlig.omregning loader', () => {
     vi.restoreAllMocks()
   })
 
-  it('henter ekskluderte saker', async () => {
+  it('henter bare ekskluderte saker', async () => {
     fetchSpy.mockResolvedValueOnce(jsonResponse({ ekskluderteSaker: [{ sakId: '123', kommentar: 'test' }] }))
 
     const request = new Request('http://localhost/opptjening/arlig/omregning')
@@ -70,6 +71,37 @@ describe('opptjening.arlig.omregning loader', () => {
     expect(init.headers).toMatchObject({ Authorization: 'Bearer test-token' })
     expect(init.signal).toBeInstanceOf(AbortSignal)
     expect(result.ekskluderteSaker).toEqual([{ sakId: '123', kommentar: 'test' }])
+  })
+
+  it('henter utplukkede saker fra ressursruten', async () => {
+    const utplukketSaker = [{ sakId: '456', grunnlagType: 'INN_LON' }]
+    fetchSpy.mockResolvedValueOnce(jsonResponse({ utplukketSaker }))
+
+    const pattern = '/opptjening/arlig/omregning/utplukketsaker'
+    const request = new Request(`http://localhost${pattern}`)
+    const result = await utplukketSakerLoader({ ...loaderArgs(request), pattern })
+
+    expect(fetchSpy).toHaveBeenCalledExactlyOnceWith(
+      'http://pen-test/api/opptjening/utplukketsaker',
+      expect.objectContaining({
+        method: 'GET',
+        headers: expect.objectContaining({ Authorization: 'Bearer test-token' }),
+      }),
+    )
+    expect(result).toEqual({ utplukketSaker })
+  })
+
+  it('returnerer feil som data når utplukket ikke kan hentes', async () => {
+    fetchSpy.mockResolvedValueOnce(jsonResponse({ detail: 'Ruten finnes ikke' }, 404))
+
+    const pattern = '/opptjening/arlig/omregning/utplukketsaker'
+    const request = new Request(`http://localhost${pattern}`)
+    const result = await utplukketSakerLoader({ ...loaderArgs(request), pattern })
+
+    expect(result).toMatchObject({
+      data: { feil: 'Kunne ikke hente utplukkede saker.' },
+      init: { status: 404 },
+    })
   })
 })
 
@@ -102,24 +134,45 @@ describe('opptjening.arlig.omregning action', () => {
     expect(result.status).toBe(302)
   })
 
-  it('kjoerOmregning sender opptjeningsar', async () => {
+  it.each([
+    ['false', '/api/opptjening/arligendring/opprett'],
+    ['true', '/api/opptjening/utplukketsaker/opprett'],
+  ])('kjoerOmregning med begrensetUtplukk=%s sender opptjeningsar til %s', async (begrensetUtplukk, endepunkt) => {
     fetchSpy.mockResolvedValueOnce(jsonResponse({ behandlingId: 200 }))
 
     const formData = new FormData()
     formData.set('action', 'KJOER_OMREGNING')
     formData.set('opptjeningsar', '2025')
+    formData.set('begrensetUtplukk', begrensetUtplukk)
 
     const request = new Request('http://localhost/opptjening/arlig/omregning', { method: 'POST', body: formData })
     const result = (await action(actionArgs(request))) as Response
 
     expect(fetchSpy).toHaveBeenCalledOnce()
     const [url, init] = fetchSpy.mock.calls[0]
-    expect(url).toBe('http://pen-test/api/opptjening/arligendring/opprett')
+    expect(url).toBe(`http://pen-test${endepunkt}`)
     expect(init.method).toBe('POST')
     expect(init.signal).toBeInstanceOf(AbortSignal)
     const sentBody = JSON.parse(init.body)
     expect(sentBody).toEqual({ opptjeningsar: 2025 })
     expect(result.status).toBe(302)
+    expect(result.headers.get('Location')).toBe('/behandling/200')
+  })
+
+  it.each([
+    { tilfelle: 'mangler', valg: [] },
+    { tilfelle: 'er ugyldig', valg: ['ja'] },
+    { tilfelle: 'er sendt flere ganger', valg: ['true', 'false'] },
+  ])('avviser omregning uten backendkall når begrensetUtplukk $tilfelle', async ({ valg }) => {
+    const formData = new FormData()
+    formData.set('action', 'KJOER_OMREGNING')
+    formData.set('opptjeningsar', '2025')
+    for (const verdi of valg) formData.append('begrensetUtplukk', verdi)
+
+    const request = new Request('http://localhost/opptjening/arlig/omregning', { method: 'POST', body: formData })
+
+    await expect(action(actionArgs(request))).rejects.toMatchObject({ status: 400 })
+    expect(fetchSpy).not.toHaveBeenCalled()
   })
 
   it('ekskluderSaker sender sakIder og kommentar', async () => {
