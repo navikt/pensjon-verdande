@@ -281,6 +281,7 @@ export default [
     route('omregning/omregningsaker', 'omregning/omregning.omregningsaker.tsx'),
 
     route('opptjening/arlig/omregning', 'opptjening/arlig/opptjening.arlig.omregning.tsx'),
+    route('opptjening/arlig/omregning/utplukketsaker', 'opptjening/arlig/utplukketsaker.ts'),
     route('opptjening/manedlig/omregning', 'opptjening/manedlig/opptjening.manedlig.omregning.tsx'),
     route('/opptjening/manedlig/omregning/opprett', 'opptjening/manedlig/opptjening.manedlig.omregning.opprett.tsx'),
 
