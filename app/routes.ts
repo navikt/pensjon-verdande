@@ -293,6 +293,10 @@ export default [
     route('reguleringsomregning/uttrekk', 'reguleringsomregning/reguleringsomregning.uttrekk.tsx'),
     route('reguleringsomregning/orkestrering', 'reguleringsomregning/reguleringsomregning.orkestrering.tsx'),
     route(
+      'reguleringsomregning/orkestrering/feilmeldinger',
+      'reguleringsomregning/reguleringsomregning.orkestrering.feilmeldinger.tsx',
+    ),
+    route(
       'reguleringsomregning/reguleringsomregningsaker',
       'reguleringsomregning/reguleringsomregning.reguleringsomregningsaker.tsx',
     ),

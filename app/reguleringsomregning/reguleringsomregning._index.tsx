@@ -31,6 +31,7 @@ import { apiGet } from '~/services/api.server'
 import type { ReguleringsomregningSakerPage } from '~/types'
 import type { Route } from './+types/reguleringsomregning._index'
 import type { action as opprettOrkestrering } from './reguleringsomregning.orkestrering'
+import type { loader as hentFeilmeldinger } from './reguleringsomregning.orkestrering.feilmeldinger'
 import type { action as opprettUttrekk } from './reguleringsomregning.uttrekk'
 
 type ReguleringsomregningStatus = {
@@ -75,6 +76,8 @@ type ReguleringsomregningFamilieBehandlingDetalj = {
 type ReguleringsomregningFamilieStatus = {
   familieStatus: ReguleringsomregningFamilieBehandlingDetalj[]
 }
+
+const feilmeldingerRute = '/reguleringsomregning/orkestrering/feilmeldinger'
 
 function getFamilieSortValue(rad: ReguleringsomregningFamilieBehandlingDetalj, kolonne: string) {
   switch (kolonne) {
@@ -285,6 +288,16 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
   const fane = searchParams.get('fane')
   const aktivFane = fane === 'saker' || fane === 'orkestrering' || fane === 'oppsummering' ? fane : 'uttrekk'
   const reguleringsomregningsaker = reguleringsomregningSakerPage as ReguleringsomregningSakerPage
+  const feilmeldingerFetcher = useFetcher<typeof hentFeilmeldinger>()
+  const { load: lastFeilmeldinger } = feilmeldingerFetcher
+  const feilmeldinger = feilmeldingerFetcher.data?.feilmeldinger
+  const lasterFeilmeldinger = feilmeldingerFetcher.state === 'loading' || feilmeldinger === undefined
+
+  useEffect(() => {
+    if (aktivFane === 'orkestrering') {
+      void lastFeilmeldinger(feilmeldingerRute)
+    }
+  }, [aktivFane, lastFeilmeldinger])
 
   const onFaneChange = (nyFane: string) => {
     if (nyFane === aktivFane) return
@@ -347,7 +360,15 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
         <Tabs.List>
           <Tabs.Tab value="uttrekk" label="Uttrekk" />
           <Tabs.Tab value="saker" label="Saker til Reguleringsomregning" />
-          <Tabs.Tab value="orkestrering" label="Orkestrering" />
+          <Tabs.Tab
+            value="orkestrering"
+            label="Orkestrering"
+            onClick={() => {
+              if (aktivFane === 'orkestrering') {
+                void lastFeilmeldinger(feilmeldingerRute)
+              }
+            }}
+          />
           <Tabs.Tab value="oppsummering" label="Oppsummering" />
         </Tabs.List>
 
@@ -542,6 +563,37 @@ export default function Reguleringsomregning({ loaderData }: Route.ComponentProp
                     </HStack>
                   </Box>
                 ))
+              )}
+            </VStack>
+
+            <VStack gap="space-16" marginBlock="space-16" style={{ maxWidth: '48rem' }} aria-busy={lasterFeilmeldinger}>
+              <h2>Feilmeldinger</h2>
+              {lasterFeilmeldinger && <Loader size="small" title="Laster feilmeldinger…" />}
+              {feilmeldinger?.length === 0 && !lasterFeilmeldinger && (
+                <BodyShort>Ingen feilmeldinger å vise.</BodyShort>
+              )}
+              {feilmeldinger && feilmeldinger.length > 0 && (
+                <Table size="medium" zebraStripes>
+                  <BodyShort as="caption" visuallyHidden>
+                    Feilmeldinger for familiebehandlinger
+                  </BodyShort>
+                  <Table.Header>
+                    <Table.Row>
+                      <Table.HeaderCell scope="col">Feilmelding</Table.HeaderCell>
+                      <Table.HeaderCell scope="col" align="right">
+                        Antall
+                      </Table.HeaderCell>
+                    </Table.Row>
+                  </Table.Header>
+                  <Table.Body>
+                    {feilmeldinger.map(({ feilmelding, antall }) => (
+                      <Table.Row key={feilmelding}>
+                        <Table.DataCell style={{ overflowWrap: 'anywhere' }}>{feilmelding}</Table.DataCell>
+                        <Table.DataCell align="right">{antall.toLocaleString('nb-NO')}</Table.DataCell>
+                      </Table.Row>
+                    ))}
+                  </Table.Body>
+                </Table>
               )}
             </VStack>
 
