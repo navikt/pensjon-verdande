@@ -1,11 +1,12 @@
 import { EnvelopeClosedIcon, InboxDownIcon, InboxUpIcon } from '@navikt/aksel-icons'
-import { Box, CopyButton, Detail, Heading, HGrid, HStack, Tabs, Tooltip, VStack } from '@navikt/ds-react'
+import { Box, CopyButton, Detail, Heading, HGrid, HStack, Tabs, Tag, Tooltip, VStack } from '@navikt/ds-react'
 import { Link, Outlet, useNavigate } from 'react-router'
 import { formatIsoTimestamp } from '~/common/date'
 import { decodeAktivitetStatus } from '~/common/decode'
 import { decodeAktivitet, decodeBehandling } from '~/common/decodeBehandling'
 import { Entry } from '~/components/entry/Entry'
 import type { AktivitetDTO, BehandlingDto } from '~/types'
+import UkjenteAktivitetstyperVarsel from './UkjenteAktivitetstyperVarsel'
 
 export type Props = {
   behandling: BehandlingDto
@@ -33,6 +34,16 @@ export default function AktivitetCard(props: Props) {
         <Detail>{props.aktivitet.type}</Detail>
       </Heading>
       <VStack gap={'space-16'}>
+        {props.aktivitet.erUkjentAktivitetstype &&
+          (props.behandling.status === 'FULLFORT' ? (
+            <HStack>
+              <Tag size="small" variant="outline" data-color="neutral">
+                Ukjent aktivitet
+              </Tag>
+            </HStack>
+          ) : (
+            <UkjenteAktivitetstyperVarsel gjelderAktivitet />
+          ))}
         <Box
           background={'raised'}
           borderRadius={'12'}

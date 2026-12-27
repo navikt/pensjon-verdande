@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react'
+import { expect } from 'storybook/test'
 import { mockAktivitetDto, mockPageResponse } from '../../../.storybook/mocks/data'
 import { withRouter } from '../../../.storybook/mocks/router'
 import BehandlingAktivitetTable from './BehandlingAktivitetTable'
@@ -15,6 +16,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   args: {
     behandlingId: '12345',
+    erBehandlingFullfort: false,
     aktiviteterPage: mockPageResponse([
       mockAktivitetDto({
         aktivitetId: 200001,
@@ -37,6 +39,22 @@ export const Default: Story = {
         antallGangerKjort: 0,
         ventPaForegaendeAktiviteter: true,
       }),
+      mockAktivitetDto({
+        aktivitetId: 200004,
+        type: 'Alde_UkjentAktivitetForTest',
+        erUkjentAktivitetstype: true,
+        status: 'OPPRETTET',
+      }),
     ]),
+  },
+}
+
+export const FullfortBehandling: Story = {
+  args: {
+    ...Default.args,
+    erBehandlingFullfort: true,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Ukjent aktivitet')).toHaveAttribute('data-color', 'neutral')
   },
 }

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react'
+import { expect } from 'storybook/test'
 import { renderWithLoader } from '../../../.storybook/mocks/router'
 import Alderspensjonssoknader from './soknader'
 
@@ -8,10 +9,10 @@ const meta: Meta = {
 }
 
 export default meta
-type Story = StoryObj
+type Story = StoryObj<{ ukjentAktivitet?: boolean; erFullfort?: boolean }>
 
 export const Default: Story = {
-  render: () =>
+  render: ({ ukjentAktivitet = false, erFullfort = false }) =>
     renderWithLoader(Alderspensjonssoknader, {
       aldeBehandlingUrlTemplate: undefined,
       nowIso: new Date().toISOString(),
@@ -24,10 +25,11 @@ export const Default: Story = {
             utsattTil: null,
             opprettet: '2024-06-15T09:00:00',
             stoppet: null,
-            ferdig: null,
-            status: 'UNDER_BEHANDLING',
-            aldeStatus: 'VENTER_MASKINELL',
-            nesteAktiviteter: ['HentGrunnlag'],
+            ferdig: erFullfort ? '2024-06-15T10:30:00' : null,
+            status: erFullfort ? 'FULLFORT' : 'UNDER_BEHANDLING',
+            aldeStatus: ukjentAktivitet ? null : 'VENTER_MASKINELL',
+            harUkjenteAktivitetstyper: ukjentAktivitet,
+            nesteAktiviteter: ukjentAktivitet ? null : ['HentGrunnlag'],
             kontrollpunkter: [],
             feilmelding: null,
             stackTrace: null,
@@ -37,8 +39,8 @@ export const Default: Story = {
             enhetsNavn: null,
             behandlingstype: 'AUTO',
             onsketVirkningsdato: '2024-07-01',
-            erAldeBehandling: false,
-            erMuligAldeBehandling: false,
+            erAldeBehandling: ukjentAktivitet ? null : false,
+            erMuligAldeBehandling: ukjentAktivitet ? null : false,
             isVurderSamboerUnderBehandling: false,
           },
         ],
@@ -58,6 +60,23 @@ export const Default: Story = {
       fomDato: '2024-05-15',
       tomDato: '2024-06-15',
     }),
+}
+
+export const UkjentAktivitet: Story = {
+  ...Default,
+  args: { ukjentAktivitet: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Behandlingen inneholder en ukjent aktivitetstype.')).toBeVisible()
+  },
+}
+
+export const UkjentAktivitetFullfort: Story = {
+  ...Default,
+  args: { ukjentAktivitet: true, erFullfort: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Ukjent aktivitet')).toHaveAttribute('data-color', 'neutral')
+    await expect(canvas.queryByText('Behandlingen inneholder en ukjent aktivitetstype.')).not.toBeInTheDocument()
+  },
 }
 
 export const Empty: Story = {

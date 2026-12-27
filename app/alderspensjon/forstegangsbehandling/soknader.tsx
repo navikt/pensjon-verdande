@@ -10,6 +10,7 @@ import {
   ErrorMessage,
   Heading,
   HStack,
+  InlineMessage,
   Link,
   List,
   Loader,
@@ -445,6 +446,8 @@ function BehandlingCard({
 }) {
   const C = statusConfig[b.status]
   const tid = formatBehandlingstid(b.opprettet, b.ferdig, nowIso)
+  const erFullfort = b.status === 'FULLFORT'
+  const nesteAktiviteter = b.harUkjenteAktivitetstyper ? [] : (b.nesteAktiviteter ?? [])
 
   const enhet = b.enhetId && b.enhetId + (b.enhetsNavn != null ? ` - ${b.enhetsNavn}` : '')
 
@@ -467,12 +470,21 @@ function BehandlingCard({
             <Tag size="small" variant={C.variant}>
               {C.label}
             </Tag>
+            {erFullfort && b.harUkjenteAktivitetstyper && (
+              <Tag size="small" variant="outline" data-color="neutral">
+                Ukjent aktivitet
+              </Tag>
+            )}
           </HStack>
           <HStack gap="space-8" align="center">
             <CalendarIcon aria-hidden />
             <Detail title={b.onsketVirkningsdato}>Ønsket virkningsdato: {formatIsoDate(b.onsketVirkningsdato)}</Detail>
           </HStack>
         </HStack>
+
+        {!erFullfort && b.harUkjenteAktivitetstyper && (
+          <InlineMessage status="warning">Behandlingen inneholder en ukjent aktivitetstype.</InlineMessage>
+        )}
 
         <HStack wrap gap="space-24">
           <KV
@@ -493,20 +505,23 @@ function BehandlingCard({
             noWrap
           />
           <KV label="Behandlingstype" value={decodeBehandlingstype(b.behandlingstype)} />
-          <KV label="Aldestatus" value={decodeAldeBehandlingStatus(b.aldeStatus)} />
+          <KV
+            label="Aldestatus"
+            value={b.aldeStatus == null ? 'Kan ikke avgjøres' : decodeAldeBehandlingStatus(b.aldeStatus)}
+          />
           {enhet && <KV label="Enhet" value={enhet} />}
         </HStack>
 
-        {b.nesteAktiviteter.length === 1 ? (
+        {nesteAktiviteter.length === 1 ? (
           <div>
             <Detail style={{ marginBottom: 4 }}>Neste aktivitet</Detail>
-            <BodyShort size="small">{decodeAktivitet(b.nesteAktiviteter[0])}</BodyShort>
+            <BodyShort size="small">{decodeAktivitet(nesteAktiviteter[0])}</BodyShort>
           </div>
-        ) : b.nesteAktiviteter.length > 1 ? (
+        ) : nesteAktiviteter.length > 1 ? (
           <div>
             <Detail style={{ marginBottom: 4 }}>Neste aktiviteter</Detail>
             <List as="ul" size="small">
-              {b.nesteAktiviteter.map((a) => (
+              {nesteAktiviteter.map((a) => (
                 <List.Item key={a}>{decodeAktivitet(a)}</List.Item>
               ))}
             </List>

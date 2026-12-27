@@ -1,8 +1,10 @@
+import { useRouteLoaderData } from 'react-router'
 import invariant from 'tiny-invariant'
 import BehandlingAktivitetTable from '~/components/aktiviteter-table/BehandlingAktivitetTable'
 import { apiGet } from '~/services/api.server'
 import type { AktivitetDTO, PageResponse } from '~/types'
 import type { Route } from './+types/behandling.$behandlingId.aktiviteter'
+import type { loader as behandlingLoader } from './behandling.$behandlingId'
 
 const DEFAULT_PAGE_SIZE = 100
 
@@ -32,6 +34,13 @@ export const loader = async ({ params, request }: Route.LoaderArgs) => {
 
 export default function BehandlingAktiviteter({ loaderData }: Route.ComponentProps) {
   const { behandlingId, aktiviteterPage } = loaderData
+  const behandling = useRouteLoaderData<typeof behandlingLoader>('behandling/behandling.$behandlingId')?.behandling
 
-  return <BehandlingAktivitetTable behandlingId={behandlingId} aktiviteterPage={aktiviteterPage} />
+  return (
+    <BehandlingAktivitetTable
+      behandlingId={behandlingId}
+      aktiviteterPage={aktiviteterPage}
+      erBehandlingFullfort={behandling?.status === 'FULLFORT'}
+    />
+  )
 }
