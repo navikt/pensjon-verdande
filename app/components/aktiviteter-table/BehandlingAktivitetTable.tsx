@@ -1,4 +1,4 @@
-import { BodyShort, Pagination, Table } from '@navikt/ds-react'
+import { BodyShort, HStack, Pagination, Table, Tag } from '@navikt/ds-react'
 import { Link, useSearchParams } from 'react-router'
 import { formatIsoTimestamp } from '~/common/date'
 import { decodeAktivitet } from '~/common/decodeBehandling'
@@ -7,6 +7,7 @@ import type { AktivitetDTO, PageResponse } from '~/types'
 interface Props {
   behandlingId: string
   aktiviteterPage: PageResponse<AktivitetDTO>
+  erBehandlingFullfort: boolean
 }
 
 export default function BehandlingAktivitetTable(props: Props) {
@@ -80,7 +81,22 @@ export default function BehandlingAktivitetTable(props: Props) {
                     {aktivitet.aktivitetId}
                   </Link>
                 </Table.DataCell>
-                <Table.DataCell>{decodeAktivitet(aktivitet.type)}</Table.DataCell>
+                <Table.DataCell>
+                  {aktivitet.erUkjentAktivitetstype ? (
+                    <HStack align="center" gap="space-8" wrap>
+                      <span>{aktivitet.type}</span>
+                      <Tag
+                        size="small"
+                        variant="outline"
+                        data-color={props.erBehandlingFullfort ? 'neutral' : 'danger'}
+                      >
+                        Ukjent aktivitet
+                      </Tag>
+                    </HStack>
+                  ) : (
+                    decodeAktivitet(aktivitet.type)
+                  )}
+                </Table.DataCell>
                 <Table.DataCell>{formatIsoTimestamp(aktivitet.opprettet)}</Table.DataCell>
                 <Table.DataCell>{formatIsoTimestamp(aktivitet.sisteAktiveringsdato)}</Table.DataCell>
                 <Table.DataCell>{formatIsoTimestamp(aktivitet.utsattTil)}</Table.DataCell>

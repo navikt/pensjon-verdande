@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react'
+import { expect } from 'storybook/test'
 import type { HalLinks } from '~/types'
 import { mockBehandlingDto } from '../../.storybook/mocks/data'
 import { renderWithLoader } from '../../.storybook/mocks/router'
@@ -119,6 +120,75 @@ export const Default: Story = {
         ansvarligTeam: 'Team Pensjon',
       }),
     }),
+}
+
+export const UkjentAktivitet: StoryObj<{ status: 'UNDER_BEHANDLING' | 'FULLFORT' }> = {
+  args: { status: 'UNDER_BEHANDLING' },
+  render: ({ status }) =>
+    renderWithLoader(Behandling, {
+      ...baseLoaderData,
+      behandling: mockBehandlingDto({
+        status,
+        harUkjenteAktivitetstyper: true,
+        ukjenteAktivitetstyper: ['Alde_UkjentAktivitetForTest', 'Alde_UkjentOppfolgingsaktivitetForTest'],
+        nesteAktivitetType: null,
+        nesteAktivitetAldeState: null,
+      }),
+    }),
+}
+
+export const UkjentAktivitetFullfort: typeof UkjentAktivitet = {
+  ...UkjentAktivitet,
+  args: { status: 'FULLFORT' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('tab', { name: 'Aktiviteter' })).toBeVisible()
+    await expect(
+      canvas.queryByRole('heading', { name: 'Behandlingen inneholder ukjente aktivitetstyper' }),
+    ).not.toBeInTheDocument()
+  },
+}
+
+export const UkjentBehandlingstype: Story = {
+  render: () =>
+    renderWithLoader(Behandling, {
+      ...baseLoaderData,
+      behandling: mockBehandlingDto({
+        type: 'Regelendring2026UTVarselBatch',
+        status: 'OPPRETTET',
+        erStartet: false,
+        erUkjentBehandlingstype: true,
+        ansvarligTeam: 'PESYS_FELLES',
+        _links: {},
+      }),
+    }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { name: 'Ukjent behandlingstype' })).toBeVisible()
+    await expect(canvas.getByRole('heading', { name: /Regelendring2026UTVarselBatch/ })).toBeVisible()
+    await expect(canvas.getByText('Opprettet', { selector: '.aksel-tag' })).toBeVisible()
+    await expect(canvas.getByRole('tab', { name: 'Kjøringer' })).toBeVisible()
+    await expect(canvas.getByRole('tab', { name: 'Aktiviteter' })).toBeVisible()
+    await expect(canvas.queryByRole('combobox', { name: 'Velg ansvarlig team' })).not.toBeInTheDocument()
+    await expect(canvas.queryByRole('button', { name: 'Endre planlagt startet' })).not.toBeInTheDocument()
+  },
+}
+
+export const UkjentBehandlingstypeFullfort: Story = {
+  render: () =>
+    renderWithLoader(Behandling, {
+      ...baseLoaderData,
+      behandling: mockBehandlingDto({
+        type: 'Regelendring2026UTVarselBatch',
+        status: 'FULLFORT',
+        erUkjentBehandlingstype: true,
+        _links: {},
+      }),
+    }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/Denne behandlingstypen er ikke tilgjengelig/)).toBeVisible()
+    await expect(canvas.queryByRole('alert')).not.toBeInTheDocument()
+    await expect(canvas.getByRole('heading', { name: /Regelendring2026UTVarselBatch/ })).toBeVisible()
+    await expect(canvas.queryByRole('combobox', { name: 'Velg ansvarlig team' })).not.toBeInTheDocument()
+  },
 }
 
 export const Fullfort: Story = {

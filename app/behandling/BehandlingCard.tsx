@@ -44,7 +44,7 @@ import type { MeResponse } from '~/brukere/brukere'
 import { formatIsoTimestamp } from '~/common/date'
 import { decodeAldeBehandlingState, decodeBehandlingStatus, decodeBehandlingStatusToVariant } from '~/common/decode'
 import { decodeAktivitet, decodeBehandling } from '~/common/decodeBehandling'
-import type { Team } from '~/common/decodeTeam'
+import { decodeTeam, type Team } from '~/common/decodeTeam'
 import { formatEnhet } from '~/common/formatEnhet'
 import { linkifyText } from '~/common/linkifyText'
 import { replaceTemplates } from '~/common/replace-templates'
@@ -54,6 +54,7 @@ import { BehandlingBatchDetaljertFremdriftBarChart } from '~/components/behandli
 import { Entry } from '~/components/entry/Entry'
 import { harRolle, harTilgang, TILGANG_BEHANDLINGSERIE } from '~/components/venstre-meny/VenstreMeny'
 import type { BehandlingDto, DetaljertFremdriftDTO } from '~/types'
+import UkjenteAktivitetstyperVarsel from './UkjenteAktivitetstyperVarsel'
 
 export interface Props {
   aldeBehandlingUrlTemplate?: string
@@ -252,7 +253,7 @@ export default function BehandlingCard(props: Props) {
   }
 
   function hasLink(rel: string) {
-    return props.behandling._links?.[rel]
+    return !props.behandling.erUkjentBehandlingstype && props.behandling._links?.[rel]
   }
 
   function debugButton() {
@@ -468,6 +469,7 @@ export default function BehandlingCard(props: Props) {
       ),
     [props.behandling.parametere],
   )
+  const erFullfort = props.behandling.status === 'FULLFORT'
 
   return (
     <Page>
@@ -476,6 +478,26 @@ export default function BehandlingCard(props: Props) {
         <Detail>{props.behandling.type}</Detail>
       </Heading>
       <VStack gap={'space-16'}>
+        {props.behandling.erUkjentBehandlingstype &&
+          (erFullfort ? (
+            <BodyLong>
+              Denne behandlingstypen er ikke tilgjengelig i gjeldende PEN-versjon. Du kan fortsatt se status, kjøringer
+              og aktiviteter.
+            </BodyLong>
+          ) : (
+            <Alert variant="warning">
+              <Heading size="xsmall" as="h2">
+                Ukjent behandlingstype
+              </Heading>
+              <BodyLong>
+                Denne versjonen av PEN kjenner ikke behandlingstypen. Du kan se status, kjøringer og aktiviteter, men
+                ikke endre behandlingen.
+              </BodyLong>
+            </Alert>
+          ))}
+        {!erFullfort && props.behandling.harUkjenteAktivitetstyper && (
+          <UkjenteAktivitetstyperVarsel ukjenteAktivitetstyper={props.behandling.ukjenteAktivitetstyper} />
+        )}
         <HGrid
           gap={props.detaljertFremdrift != null ? 'space-24' : undefined}
           columns={{ xl: 1, '2xl': props.detaljertFremdrift != null ? 2 : 1 }}
@@ -495,7 +517,7 @@ export default function BehandlingCard(props: Props) {
                       {decodeBehandlingStatus(props.behandling.status)}
                     </Tag>
                   </Entry>
-                  {props.behandling.nesteAktivitetType && (
+                  {!props.behandling.harUkjenteAktivitetstyper && props.behandling.nesteAktivitetType && (
                     <Entry labelText={'Neste aktivitet'}>
                       <HStack gap="space-8" align="center" wrap={false}>
                         <span>{decodeAktivitet(props.behandling.nesteAktivitetType)}</span>
@@ -605,10 +627,14 @@ export default function BehandlingCard(props: Props) {
                         Konfigurasjon
                       </Heading>
                       <Entry labelText={'Ansvarlig team'}>
-                        <AnsvarligTeamSelector
-                          ansvarligTeam={props.behandling.ansvarligTeam}
-                          onAnsvarligTeamChange={oppdaterAnsvarligTeam}
-                        />
+                        {props.behandling.erUkjentBehandlingstype ? (
+                          decodeTeam(props.behandling.ansvarligTeam)
+                        ) : (
+                          <AnsvarligTeamSelector
+                            ansvarligTeam={props.behandling.ansvarligTeam}
+                            onAnsvarligTeamChange={oppdaterAnsvarligTeam}
+                          />
+                        )}
                       </Entry>
                       <Entry labelText={'Prioritet'}>{props.behandling.prioritet}</Entry>
                       <Entry labelText={'Funksjonell identifikator'}>{props.behandling.funksjonellIdentifikator}</Entry>
@@ -721,7 +747,7 @@ export default function BehandlingCard(props: Props) {
 
           {fortsettAvhengigeBehandlinger()}
 
-          {!props.behandling.erStartet && (
+          {!props.behandling.erUkjentBehandlingstype && !props.behandling.erStartet && (
             <EndrePlanlagtStartetButton planlagtStartet={props.behandling.planlagtStartet} me={props.me} />
           )}
 

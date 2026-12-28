@@ -71,7 +71,10 @@ export type BehandlingDto = {
   debugJson: string | null
 
   erAldeBehandling?: boolean
+  erUkjentBehandlingstype?: boolean
 
+  harUkjenteAktivitetstyper?: boolean
+  ukjenteAktivitetstyper?: string[]
   nesteAktivitetType?: string | null
   nesteAktivitetAldeState?: AldeBehandlingState | null
 
@@ -132,6 +135,7 @@ export type IkkeFullforteAktiviteterDTO = {
 export type GjenværendeAktivitetOppsummering = {
   behandling: string
   aktivitet: string
+  erUkjentAktivitetstype?: boolean
   status: string
   antall: number
 }
@@ -155,6 +159,7 @@ export type BehandlingKjoringDTO = {
 export type AktivitetDTO = {
   aktivitetId: number
   type: string
+  erUkjentAktivitetstype?: boolean
   opprettet: string
   uuid: string
   funksjonellIdentifikator: string

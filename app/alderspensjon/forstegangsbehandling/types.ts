@@ -32,8 +32,9 @@ export interface AlderspensjonssoknadDto {
   stoppet: string | null
   ferdig: string | null
   status: BehandlingStatus
-  aldeStatus: AldeBehandlingStatus
-  nesteAktiviteter: string[]
+  aldeStatus: AldeBehandlingStatus | null
+  harUkjenteAktivitetstyper?: boolean
+  nesteAktiviteter: string[] | null
   kontrollpunkter: Kontrollpunkt[]
   feilmelding: string | null
   stackTrace: string | null
@@ -43,7 +44,7 @@ export interface AlderspensjonssoknadDto {
   enhetsNavn: string | null
   behandlingstype: BehandlingTypeCode
   onsketVirkningsdato: string // LocalDate ISO
-  erAldeBehandling: boolean
-  erMuligAldeBehandling: boolean
+  erAldeBehandling: boolean | null
+  erMuligAldeBehandling: boolean | null
   isVurderSamboerUnderBehandling: boolean
 }

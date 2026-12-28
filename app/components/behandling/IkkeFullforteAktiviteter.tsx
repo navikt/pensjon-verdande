@@ -1,8 +1,9 @@
-import { BodyShort, Table } from '@navikt/ds-react'
+import { BodyShort, HStack, Table, Tag } from '@navikt/ds-react'
 import type { IkkeFullforteAktiviteterDTO } from '~/types'
 
 export interface Props {
   ikkeFullforteAktiviteter: IkkeFullforteAktiviteterDTO
+  erBehandlingFullfort: boolean
 }
 
 export default function IkkeFullforteAktiviteter(props: Props) {
@@ -23,7 +24,18 @@ export default function IkkeFullforteAktiviteter(props: Props) {
         {props.ikkeFullforteAktiviteter.aktivitetOppsummering.map((it) => (
           <Table.Row key={it.behandling + it.aktivitet + it.status}>
             <Table.DataCell>{it.behandling}</Table.DataCell>
-            <Table.DataCell>{it.aktivitet}</Table.DataCell>
+            <Table.DataCell>
+              {it.erUkjentAktivitetstype ? (
+                <HStack align="center" gap="space-8" wrap>
+                  <span>{it.aktivitet}</span>
+                  <Tag size="small" variant="outline" data-color={props.erBehandlingFullfort ? 'neutral' : 'danger'}>
+                    Ukjent aktivitet
+                  </Tag>
+                </HStack>
+              ) : (
+                it.aktivitet
+              )}
+            </Table.DataCell>
             <Table.DataCell>{it.status}</Table.DataCell>
             <Table.DataCell>{it.antall}</Table.DataCell>
           </Table.Row>
