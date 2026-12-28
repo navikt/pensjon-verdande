@@ -91,7 +91,7 @@ export function AuditTable({
                       Dette var statusen på aktiviteten da handlingen ble utført
                     </HelpText>
                   </HStack>
-                  <BodyShort>{row.aktivitetStatus ?? '—'}</BodyShort>
+                  <BodyShort>{row.aktivitetstatus ?? '—'}</BodyShort>
                 </VStack>
               </VStack>
             }

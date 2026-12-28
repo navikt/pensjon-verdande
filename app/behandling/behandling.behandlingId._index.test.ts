@@ -23,10 +23,15 @@ vi.mock('~/services/api.server', () => ({
 }))
 
 const { loader } = await import('./behandling.$behandlingId._index')
+const { loader: aktivitetKjoringerLoader } = await import('./behandling.$behandlingId.aktivitet.$aktivitetId.kjoringer')
+const { loader: aktivitetOversiktLoader } = await import(
+  './behandling.$behandlingId.aktivitet.$aktivitetId.oversikt.$oversikt'
+)
 
 const loaderArgs = (url: string) =>
   ({
     request: new Request(url),
+    url: new URL(url),
     params: { behandlingId: '123' },
     context: {},
     pattern: '/behandling/:behandlingId',
@@ -42,6 +47,28 @@ describe('behandling kjøringer loader', () => {
     expect(mockApiGet).toHaveBeenCalledWith(
       '/api/behandling/123/kjoringer?page=0&size=100&sort=startet%2Cdesc',
       expect.any(Request),
+    )
+  })
+
+  describe('aktivitetsoversikter', () => {
+    it.each(['manuelleOppgaver', 'brevbestillinger', 'audit'])(
+      'henter %s bare for aktiviteten i stien',
+      async (oversikt) => {
+        const request = new Request(
+          `http://localhost/behandling/123/aktivitet/456/oversikt/${oversikt}?page=1&aktivitetId=789&behandlingId=999`,
+        )
+        const side = { content: [], totalElements: 0, totalPages: 0, number: 1 }
+        mockApiGet.mockResolvedValueOnce(side)
+
+        await expect(
+          aktivitetOversiktLoader({
+            request,
+            url: new URL(request.url),
+            params: { behandlingId: '123', aktivitetId: '456', oversikt },
+          } as Parameters<typeof aktivitetOversiktLoader>[0]),
+        ).resolves.toEqual({ oversikt, side })
+        expect(mockApiGet).toHaveBeenLastCalledWith(`/api/behandling/123/aktiviteter/456/${oversikt}?page=1`, request)
+      },
     )
   })
 
@@ -66,6 +93,27 @@ describe('behandling kjøringer loader', () => {
     expect(mockApiGet).toHaveBeenCalledWith(
       '/api/behandling/123/kjoringer?page=0&size=100&sort=startet%2Cdesc',
       expect.any(Request),
+    )
+  })
+
+  it('laster en sortert side fra endepunktet for den valgte aktiviteten', async () => {
+    const url = new URL(
+      'http://localhost/behandling/123/aktivitet/456/kjoringer?page=1&size=50&sortKey=feilmelding&sortDir=ascending',
+    )
+    const request = new Request('http://localhost/behandling/123/aktivitet/456/kjoringer.data?page=2')
+    const side = { content: [], totalElements: 0, totalPages: 0, number: 1 }
+    mockApiGet.mockResolvedValueOnce(side)
+
+    await expect(
+      aktivitetKjoringerLoader({
+        request,
+        url,
+        params: { behandlingId: '123', aktivitetId: '456' },
+      } as Parameters<typeof aktivitetKjoringerLoader>[0]),
+    ).resolves.toEqual(side)
+    expect(mockApiGet).toHaveBeenLastCalledWith(
+      '/api/behandling/123/aktiviteter/456/kjoringer?page=1&size=50&sort=feilmelding%2Casc',
+      request,
     )
   })
 })

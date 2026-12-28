@@ -27,6 +27,14 @@ const AKTIVITET_STATUS_MAP = {
   UNDER_BEHANDLING: 'Under behandling',
 }
 
+const AKTIVITET_STATUS_VARIANT_MAP = {
+  AVBRUTT: 'neutral',
+  FEILET: 'error',
+  FULLFORT: 'success',
+  OPPRETTET: 'info',
+  UNDER_BEHANDLING: 'info',
+} as const
+
 const BEHANDLING_TYPES_MAP = {
   MAN: 'Manuell',
   DEL_AUTO: 'Del-automatisk',
@@ -50,6 +58,7 @@ const FAGOMRADE_MAP = {
 const ALDE_BEHANDLING_STATE_MAP = {
   HENT_GRUNNLAG: 'Hent grunnlag',
   PROSESSER_GRUNNLAG: 'Prosesser grunnlag',
+  AVVENTER_GRUNNLAG: 'Avventer grunnlag',
   MANUELL_BEHANDLING: 'Manuell behandling',
   PROSESSER_VURDERING: 'Prosesser vurdering',
   SKIPPED: 'Skipped',
@@ -61,6 +70,8 @@ export function makeDecoder<M extends Record<string, string>>(map: M) {
 
 export const decodeBehandlingStatus = makeDecoder(BEHANDLING_STATUS_MAP)
 export const decodeAktivitetStatus = makeDecoder(AKTIVITET_STATUS_MAP)
+export const decodeAktivitetStatusToVariant = (key: string) =>
+  AKTIVITET_STATUS_VARIANT_MAP[key as keyof typeof AKTIVITET_STATUS_VARIANT_MAP] ?? 'neutral'
 
 export const decodeBehandlingStatusToVariant = (key: string) =>
   BEHANDLING_STATUS_VARIANT_MAP[key as keyof typeof BEHANDLING_STATUS_VARIANT_MAP] ?? 'neutral'

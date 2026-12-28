@@ -12,6 +12,7 @@ import type { BehandlingKjoringDTO, HalLink, PageResponse } from '~/types'
 type Props = {
   kjoringerPage: PageResponse<BehandlingKjoringDTO>
   erAldeKjoring: boolean
+  aktivitetsavgrenset?: boolean
 }
 
 export function tidsbruk(it: BehandlingKjoringDTO) {
@@ -62,7 +63,7 @@ export function BehandlingKjoringerTable(props: Props) {
               Startet
             </Table.ColumnHeader>
             <Table.ColumnHeader align={'right'}>Tidsbruk</Table.ColumnHeader>
-            <Table.ColumnHeader>Aktivitet</Table.ColumnHeader>
+            {!props.aktivitetsavgrenset && <Table.ColumnHeader>Aktivitet</Table.ColumnHeader>}
             {props.erAldeKjoring && <Table.ColumnHeader>Alde state</Table.ColumnHeader>}
             <Table.ColumnHeader sortable sortKey="feilmelding">
               Feilmelding
@@ -77,7 +78,9 @@ export function BehandlingKjoringerTable(props: Props) {
               <Table.ExpandableRow key={it.behandlingKjoringId} content={<pre>{stackTrace}</pre>}>
                 <Table.DataCell>{formatIsoTimestamp(it.startet)}</Table.DataCell>
                 <Table.DataCell align={'right'}>{tidsbruk(it)}</Table.DataCell>
-                <Table.DataCell>{it.aktivitetType && decodeAktivitet(it.aktivitetType)}</Table.DataCell>
+                {!props.aktivitetsavgrenset && (
+                  <Table.DataCell>{it.aktivitetType && decodeAktivitet(it.aktivitetType)}</Table.DataCell>
+                )}
                 {props.erAldeKjoring && (
                   <Table.DataCell>
                     {it.aldeStartState && it.aldeEndState && (
@@ -107,7 +110,7 @@ export function BehandlingKjoringerTable(props: Props) {
                       />
                     </ActionMenu.Trigger>
                     <ActionMenu.Content>
-                      {it.aktivitetId && (
+                      {!props.aktivitetsavgrenset && it.aktivitetId && (
                         <>
                           <ActionMenu.Item
                             as={ReactRouterLink}

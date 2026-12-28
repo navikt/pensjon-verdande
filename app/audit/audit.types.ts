@@ -23,7 +23,7 @@ export interface BehandlingAuditDTO {
   behandlingStatus: string
   aktivitetId?: number | null
   aktivitetType?: string | null
-  aktivitetStatus?: string | null
+  aktivitetstatus?: string | null
   kjoringId?: number | null
   begrunnelse?: string | null
   issue?: string | null
@@ -39,7 +39,7 @@ export interface BehandlingAuditGroupedDTO {
   behandlingStatus: string
   aktivitetId?: number | null
   aktivitetType?: string | null
-  aktivitetStatus?: string | null
+  aktivitetstatus?: string | null
   kjoringId?: number | null
   antall: number
   forsteTidspunkt: string
