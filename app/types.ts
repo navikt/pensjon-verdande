@@ -159,6 +159,7 @@ export type BehandlingKjoringDTO = {
 export type AktivitetDTO = {
   aktivitetId: number
   type: string
+  typekode: string
   erUkjentAktivitetstype?: boolean
   opprettet: string
   uuid: string
@@ -168,6 +169,20 @@ export type AktivitetDTO = {
   status: string
   utsattTil: string | null
   ventPaForegaendeAktiviteter: boolean
+  aldeMetadata?: {
+    friendlyName: string
+    handlerName?: string | null
+  }
+  aldeStatus?: {
+    state: string
+    harValideringsfeil: boolean
+  } | null
+  sisteKjoring?: {
+    behandlingKjoringId: number
+    startet: string
+    avsluttet: string
+    feilet: boolean
+  } | null
 }
 
 export type BehandlingerPage = {

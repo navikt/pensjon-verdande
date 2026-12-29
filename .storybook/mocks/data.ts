@@ -72,6 +72,7 @@ export function mockAktivitetDto(overrides?: Partial<AktivitetDTO>): AktivitetDT
   return {
     aktivitetId: 200001,
     type: 'HentGrunnlag',
+    typekode: overrides?.type ?? 'HentGrunnlag',
     opprettet: '2024-06-15T09:05:00',
     uuid: 'a2c3d4e5-6f78-9012-bcde-f12345678901',
     funksjonellIdentifikator: 'AKT-200001',

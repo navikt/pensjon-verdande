@@ -1,10 +1,11 @@
-export function formatIsoTimestamp(isoDate: string | undefined | null, includeMillis: boolean = false) {
+export function formatIsoTimestamp(isoDate: string | undefined | null, includeMillis = false, timeZone?: string) {
   if (isoDate) {
     const date = new Date(isoDate)
+    const formatted = date.toLocaleString('no-NO', { timeZone })
     if (includeMillis) {
-      return `${date.toLocaleString('no-NO')}.${date.getMilliseconds()}`
+      return `${formatted}.${date.getMilliseconds()}`
     } else {
-      return date.toLocaleString('no-NO')
+      return formatted
     }
   }
 }

@@ -100,7 +100,7 @@ export function AuditGroupedTable({
                       Dette var statusen på aktiviteten første gangen handlingen ble utført
                     </HelpText>
                   </HStack>
-                  <BodyShort>{row.aktivitetStatus ?? '—'}</BodyShort>
+                  <BodyShort>{row.aktivitetstatus ?? '—'}</BodyShort>
                 </VStack>
               </VStack>
             }

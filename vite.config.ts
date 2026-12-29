@@ -6,6 +6,8 @@ const isStorybook = !!process.env.STORYBOOK
 
 export default defineConfig({
   resolve: {
+    // RouterProvider og route-hooks må dele samme React Router-kontekst.
+    dedupe: ['react', 'react-dom', 'react-router'],
     tsconfigPaths: true,
   },
   server: {

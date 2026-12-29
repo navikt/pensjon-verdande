@@ -189,6 +189,11 @@ export default [
 
       route('aktivitet/:aktivitetId', 'behandling/behandling.$behandlingId.aktivitet.$aktivitetId.tsx', [
         route('felt/:felt', 'behandling/behandling.$behandlingId.aktivitet.$aktivitetId.felt.$felt.tsx'),
+        route('kjoringer', 'behandling/behandling.$behandlingId.aktivitet.$aktivitetId.kjoringer.tsx'),
+        route(
+          'oversikt/:oversikt',
+          'behandling/behandling.$behandlingId.aktivitet.$aktivitetId.oversikt.$oversikt.tsx',
+        ),
       ]),
 
       route('kjoring/:kjoringId/logs', 'behandling/kjoring/kjoring-logs.tsx'),

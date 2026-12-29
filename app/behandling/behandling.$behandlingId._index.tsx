@@ -7,23 +7,22 @@ import type { Route } from './+types/behandling.$behandlingId._index'
 
 const DEFAULT_PAGE_SIZE = 100
 
-export const loader = async ({ params, request }: Route.LoaderArgs) => {
+export const loader = async ({ params, request, url }: Route.LoaderArgs) => {
   invariant(params.behandlingId, 'Missing behandlingId param')
 
-  const url = new URL(request.url)
-  const page = Math.max(0, parseInt(url.searchParams.get('page') ?? '0', 10) || 0)
+  const { searchParams } = url
+  const page = Math.max(0, parseInt(searchParams.get('page') ?? '0', 10) || 0)
   const size = Math.max(
     1,
-    Math.min(parseInt(url.searchParams.get('size') ?? String(DEFAULT_PAGE_SIZE), 10) || DEFAULT_PAGE_SIZE, 1000),
+    Math.min(parseInt(searchParams.get('size') ?? String(DEFAULT_PAGE_SIZE), 10) || DEFAULT_PAGE_SIZE, 1000),
   )
-  const sortKey = url.searchParams.get('sortKey') ?? 'startet'
-  const sortDir = url.searchParams.get('sortDir')
-  const sort = `${sortKey},${sortDir === 'ascending' ? 'asc' : 'desc'}`
+  const sortKey = searchParams.get('sortKey') ?? 'startet'
+  const sort = `${sortKey},${searchParams.get('sortDir') === 'ascending' ? 'asc' : 'desc'}`
 
   const [behandling, kjoringerPage] = await Promise.all([
     getBehandling(request, params.behandlingId),
     apiGet<PageResponse<BehandlingKjoringDTO>>(
-      `/api/behandling/${params.behandlingId}/kjoringer?page=${page}&size=${size}&sort=${encodeURIComponent(sort)}`,
+      `/api/behandling/${encodeURIComponent(params.behandlingId)}/kjoringer?page=${page}&size=${size}&sort=${encodeURIComponent(sort)}`,
       request,
     ),
   ])

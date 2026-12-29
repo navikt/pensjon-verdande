@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
+import { expect } from 'storybook/test'
+import { decodeAktivitet } from '~/common/decodeBehandling'
 import { mockBehandlingKjoringDto, mockPageResponse } from '../../../.storybook/mocks/data'
 import { withRouter } from '../../../.storybook/mocks/router'
 import { BehandlingKjoringerTable } from './BehandlingKjoringerTable'
@@ -50,5 +52,21 @@ export const AldeKjoring: Story = {
       }),
     ]),
     erAldeKjoring: true,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('columnheader', { name: 'Aktivitet' })).toBeVisible()
+    await expect(canvas.getByRole('cell', { name: decodeAktivitet('AldeBehandling') })).toBeVisible()
+  },
+}
+
+export const PaaAktivitetssiden: Story = {
+  args: { ...AldeKjoring.args, aktivitetsavgrenset: true },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(canvas.queryByRole('columnheader', { name: 'Aktivitet' })).not.toBeInTheDocument()
+    await expect(canvas.queryByRole('cell', { name: decodeAktivitet('AldeBehandling') })).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: 'Kjøringmeny' }))
+    const meny = canvasElement.ownerDocument.body
+    await expect(meny).toHaveTextContent('Se logger')
+    await expect(meny).not.toHaveTextContent('Gå til aktivitet')
   },
 }
